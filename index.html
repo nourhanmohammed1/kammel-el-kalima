@@ -141,6 +141,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
     <p class="ayah" id="fb-ayah" style="margin-top:14px"></p>
     <p class="muted" style="text-align:center" id="fb-surah"></p>
     <p class="note" id="audio-note" hidden>🔇 الصوت محتاج نت</p>
+    <p class="note" id="audio-playing" hidden>🔊 التلاوة شغالة… اسمع الآية كلها</p>
     <div style="display:grid;gap:10px;margin-top:16px">
       <button class="btn ghost" id="btn-replay" type="button">🔊 اسمع الآية تاني</button>
       <button class="btn" id="btn-next" type="button">التالي ←</button>
@@ -268,6 +269,7 @@ function showQuestion() {
     b.onclick = () => answer(c, b);
     box.appendChild(b);
   });
+  preloadAyah(q.g);
 }
 
 /* ---------- answering ---------- */
@@ -276,18 +278,39 @@ let praiseIdx = Math.floor(Math.random() * PRAISES.length);
 const GENTLE = ['ولا يهمك، حاول تاني 💛', 'إنت قدها، المرة الجاية هتظبط 🌸', 'خطوة خطوة، هتحفظها إن شاء الله 🤲', 'غلطة بتعلّم، جرّب تاني 💪'];
 let gentleIdx = 0;
 let audioEl = null;
+let preloadEl = null, preloadG = null;
+
+function ayahAudioUrl(g) { return 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/' + g + '.mp3'; }
+
+/* Start downloading the ayah's recitation as soon as the question shows,
+   so it is already buffered and plays from the very first word when answered. */
+function preloadAyah(g) {
+  try {
+    preloadEl = new Audio();
+    preloadEl.preload = 'auto';
+    preloadEl.src = ayahAudioUrl(g);
+    preloadEl.load();
+    preloadG = g;
+  } catch (e) {}
+}
 
 function playAyah(g) {
   const note = $('audio-note');
+  const playing = $('audio-playing');
   if (note) note.hidden = true;
   if (!state.sound) return;
   try {
-    if (!audioEl) audioEl = new Audio();
-    audioEl.onerror = () => { if (note) note.hidden = false; };
-    audioEl.src = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/' + g + '.mp3';
+    if (preloadEl && preloadG === g) { audioEl = preloadEl; }
+    else {
+      if (!audioEl) audioEl = new Audio();
+      audioEl.src = ayahAudioUrl(g);
+    }
+    audioEl.onerror = () => { if (note) note.hidden = false; if (playing) playing.hidden = true; };
+    audioEl.onended = () => { if (playing) playing.hidden = true; };
+    if (playing) playing.hidden = false;
     const p = audioEl.play();
-    if (p && p.catch) p.catch(() => { if (note) note.hidden = false; });
-  } catch (e) { if (note) note.hidden = false; }
+    if (p && p.catch) p.catch(() => { if (note) note.hidden = false; if (playing) playing.hidden = true; });
+  } catch (e) { if (note) note.hidden = false; if (playing) playing.hidden = true; }
 }
 
 function answer(choice, btn) {
