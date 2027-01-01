@@ -3,6 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/kammel-el-kalima/manifest.webmanifest">
+<meta name="theme-color" content="#06231b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="كمّل الكلمة">
+<link rel="apple-touch-icon" href="/kammel-el-kalima/icons/icon-192.png">
+<link rel="icon" href="/kammel-el-kalima/icons/icon-192.png">
+<meta name="description" content="كمّل الكلمة — لعبة تحفيظ القرآن الكريم: أكمل الآية بالكلمة الناقصة، اسمع تلاوة الشيخ مشاري راشد العفاسي، وراجع أخطاءك حتى تتقنها. 38 سورة من جزء عم والفاتحة، مستويان للأطفال والكبار.">
+<link rel="canonical" href="https://nourhanmohammed1.github.io/kammel-el-kalima/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="كمّل الكلمة | لعبة تحفيظ القرآن">
+<meta property="og:description" content="كمّل الكلمة — لعبة تحفيظ القرآن الكريم: أكمل الآية بالكلمة الناقصة، اسمع تلاوة الشيخ مشاري راشد العفاسي، وراجع أخطاءك حتى تتقنها. 38 سورة من جزء عم والفاتحة، مستويان للأطفال والكبار.">
+<meta property="og:url" content="https://nourhanmohammed1.github.io/kammel-el-kalima/">
+<meta property="og:image" content="https://nourhanmohammed1.github.io/kammel-el-kalima/icons/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="كمّل الكلمة | لعبة تحفيظ القرآن">
+<meta name="twitter:description" content="كمّل الكلمة — لعبة تحفيظ القرآن الكريم: أكمل الآية بالكلمة الناقصة، اسمع تلاوة الشيخ مشاري راشد العفاسي، وراجع أخطاءك حتى تتقنها. 38 سورة من جزء عم والفاتحة، مستويان للأطفال والكبار.">
+<meta name="twitter:image" content="https://nourhanmohammed1.github.io/kammel-el-kalima/icons/icon-512.png">
 <title>كمّل الكلمة | لعبة تحفيظ القرآن</title>
 <style>
 @font-face{font-family:'Amiri Quran';src:url('./AmiriQuran.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -94,6 +112,15 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
 
   <div style="margin-top:14px">
     <button class="btn" id="btn-start" type="button">ابدأ جولة · ٨ أسئلة</button>
+  </div>
+
+  <div style="margin-top:10px">
+    <button class="btn ghost" id="btn-install" type="button" hidden>📲 تثبيت التطبيق</button>
+  </div>
+
+  <div class="card" id="ios-install-card" hidden>
+    <h2>📲 ثبّت اللعبة على تليفونك</h2>
+    <p class="muted" style="margin:0;line-height:2">على الآيفون: افتح اللعبة من متصفح سفاري، دوس على زر <b>مشاركة</b> ⬆️، وبعدين اختار <b>إضافة إلى الشاشة الرئيسية</b>.</p>
   </div>
 
   <div class="card" id="mistakes-card">
@@ -427,6 +454,43 @@ $('btn-home').onclick = () => renderHome();
 
 renderHome();
 window.KAMEL = { state: () => state, round: () => round, DATA };
+</script>
+<script>
+/* ---------- PWA: install button, iOS instructions, service worker ---------- */
+(function () {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/kammel-el-kalima/service-worker.js').catch(function () {});
+    });
+  }
+  var installBtn = document.getElementById('btn-install');
+  var iosCard = document.getElementById('ios-install-card');
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    if (installBtn) installBtn.hidden = true;
+    if (iosCard) iosCard.hidden = true;
+    return;
+  }
+  if (isIOS && iosCard) iosCard.hidden = false;
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) installBtn.addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () {
+      deferredPrompt = null;
+      installBtn.hidden = true;
+    }).catch(function () {});
+  });
+  window.addEventListener('appinstalled', function () {
+    if (installBtn) installBtn.hidden = true;
+  });
+})();
 </script>
 </body>
 </html>
